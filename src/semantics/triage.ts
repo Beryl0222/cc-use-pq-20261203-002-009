@@ -27,7 +27,7 @@ const names: Record<Topic,string> = {
     forward: '顺行座位',
 };
 
-const editCodes = new Set(['unclosed_quote','condition_unbound','replacement_unbound']);
+const editCodes = new Set(['unclosed_quote','condition_unbound','replacement_unbound','echo_unbound']);
 
 function language(item: Decision, candidates: Candidate[]): {code: string; question: string} {
     const name = names[item.topic];

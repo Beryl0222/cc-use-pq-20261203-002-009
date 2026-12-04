@@ -29,7 +29,7 @@ export interface Context {
 }
 
 export interface Finding {
-    kind: 'topic' | 'cue' | 'condition' | 'traveler' | 'leg' | 'countermand';
+    kind: 'topic' | 'cue' | 'condition' | 'traveler' | 'leg' | 'countermand' | 'echo';
     evidence: Evidence;
 }
 

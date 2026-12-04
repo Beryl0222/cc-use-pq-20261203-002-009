@@ -12,7 +12,7 @@ export interface State {
 }
 
 export interface Actor {
-    role: 'agent' | 'editor' | 'auditor';
+    role: 'agent' | 'editor' | 'auditor' | 'desk';
     id: string;
 }
 

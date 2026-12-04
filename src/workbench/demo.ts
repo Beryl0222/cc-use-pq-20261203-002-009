@@ -14,12 +14,12 @@ try {
     assert.ok(address && typeof address !== 'string');
     const base = 'http://127.0.0.1:' + address.port;
     let sequence = 0;
-    const call = async (path: string,input?: unknown) => {
+    const call = async (path: string,input?: unknown,options: {role?: string; actor?: string} = {}) => {
         const response = await fetch(base + path,{
             method:input === undefined ? 'GET' : 'POST',
             headers:{
-                'x-desk-user':'demo',
-                'x-desk-role':'agent',
+                'x-desk-user':options.actor ?? 'demo',
+                'x-desk-role':options.role ?? 'agent',
                 'content-type':'application/json',
                 'idempotency-key':'demo-' + ++sequence,
             },
@@ -49,9 +49,17 @@ try {
     assert.equal(result.lines.length,2);
     assert.deepEqual(result.lines.map((row: {polarity: string; topic: string}) => [row.topic,row.polarity]),
         [['quiet','avoid'],['window','favor']]);
+    await call('/cases/desk-demo/grants',{recipient:'desk-back',travelers:['wu'],legs:['back']});
+    const delivered = await call('/cases/desk-demo/distributions',{id:'dist-1',recipient:'desk-back',expected:2});
+    assert.equal(delivered.lines.length,1);
+    assert.equal(delivered.lines[0].traveler,'wu');
+    const excerpt = await call('/cases/desk-demo/excerpts/dist-1',undefined,{role:'desk',actor:'desk-back'});
+    assert.equal(excerpt.text,'请不要静音车厢');
+    assert.ok(!JSON.stringify(excerpt).includes('小贾'));
     console.log(JSON.stringify({
         firstQuestion:first.questions[0].question,
         handoff:result,
+        excerpt,
     },null,2));
 } finally {
     server.closeAllConnections();

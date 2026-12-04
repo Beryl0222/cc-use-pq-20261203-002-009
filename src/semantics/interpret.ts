@@ -20,10 +20,48 @@ function firstConnector(tokens: Token[], kind: string) {
 }
 
 function build(document: Normalized, clause: Clause, policy: Policy, scopes: ScopeState,
-    continued?: Token): { items: Built[]; nextCondition?: Token; nextScope: ScopeState; notices: Notice[] } {
+    continued?: Token, previous: Candidate[] = []): { items: Built[]; nextCondition?: Token; nextScope: ScopeState; notices: Notice[] } {
     const tokens = effectiveTokens(clause);
     const clauseText = source(document, clause);
     const topics = clause.tokens.filter((token): token is Extract<Token,{kind:'topic'}> => token.kind === 'topic');
+    const echo = firstConnector(tokens, 'echo');
+    if (!topics.length && echo) {
+        // An echo clause like "小桃也一样" carries the preceding requirements onto its own scope.
+        // The carried findings keep their original locations so downstream excerpts can tell
+        // that the basis lives in another traveler's statement.
+        const scope = clauseScope(clause, scopes);
+        const items: Built[] = previous.map(carried => ({
+            replacement: false,
+            record: {
+                id: ['c',clause.ordinal,'e',carried.id].join('-'),
+                topic: carried.topic,
+                polarity: carried.polarity,
+                strength: carried.strength,
+                tier: 'primary' as const,
+                travelers: scope.travelers.ids,
+                legs: scope.legs.ids,
+                clause: clauseText,
+                findings: [
+                    find('echo', document, echo),
+                    ...carried.findings.filter(item => item.kind === 'topic' || item.kind === 'cue'),
+                    ...scope.travelers.tokens.map(token => find('traveler',document,token)),
+                    ...scope.legs.tokens.map(token => find('leg',document,token)),
+                ],
+                source: 'direct' as const,
+                reason: 'echo',
+            },
+        }));
+        return {
+            items,
+            notices: previous.length ? [] : [{
+                code: 'echo_unbound',
+                detail: '提到承接前文的席位要求，但前面没有可承接的表达',
+                evidence: clauseText,
+            }],
+            nextCondition: continued,
+            nextScope: scope,
+        };
+    }
     const report = firstConnector(tokens, 'report');
     const fallback = firstConnector(tokens, 'fallback');
     const countermand = firstConnector(tokens, 'replace');
@@ -85,17 +123,21 @@ export function interpret(original: string, policy: Policy, context: Context): A
     let scopes = defaults(context);
     let block = -1;
     let pending: Token | undefined;
+    let previous: Candidate[] = [];
     for (const clause of clauses) {
         if (clause.block !== block) {
             scopes = defaults(context);
             pending = undefined;
+            previous = [];
         }
-        const result = build(document,clause,policy,scopes,pending);
+        const result = build(document,clause,policy,scopes,pending,previous);
         scopes = result.nextScope;
         pending = result.nextCondition;
         block = clause.block;
         processed.push(...result.items);
         notices.push(...result.notices);
+        previous = result.items.filter(item => item.record.tier === 'primary' && item.record.source === 'direct')
+            .map(item => item.record);
     }
     if (pending) {
         notices.push({ code: 'condition_unbound', detail: '留言提到备选条件，但后面没有具体要求', evidence: source(document,pending) });

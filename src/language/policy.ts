@@ -14,7 +14,7 @@ export interface CueTerm {
     direction: 'before' | 'after' | 'either';
 }
 
-export const connectorKinds = ['fallback', 'replace', 'contrast', 'report', 'negative-prefix'] as const;
+export const connectorKinds = ['fallback', 'replace', 'contrast', 'report', 'negative-prefix', 'echo'] as const;
 export type ConnectorKind = typeof connectorKinds[number];
 
 export interface Connector {
@@ -68,6 +68,7 @@ export const basePolicy: Policy = {
         ...['但是', '不过', '而', '只是'].map(word => ({ word, kind: 'contrast' as const })),
         ...['新闻里说', '页面写着', '客服说', '别人说', '公告写着'].map(word => ({ word, kind: 'report' as const })),
         ...['不是', '并非', '不一定'].map(word => ({ word, kind: 'negative-prefix' as const })),
+        ...['也一样', '也是一样', '同上'].map(word => ({ word, kind: 'echo' as const })),
     ],
     distance: 13,
 };

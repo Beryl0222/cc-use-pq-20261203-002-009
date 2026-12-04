@@ -83,6 +83,9 @@ export function listenDesk(file: string,onError?: (err: unknown) => void) {
                 if (!match) {
                     continue;
                 }
+                if (actor.role === 'desk' && !route.recipient) {
+                    throw new Problem(403,'role','当前角色无此操作权限');
+                }
                 const ids = routeIds(match);
                 const data = method === 'POST' ? await body(request) : {};
                 const execute = (state: State) =>

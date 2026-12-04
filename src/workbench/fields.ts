@@ -132,7 +132,7 @@ export function sample(value: unknown): Sample {
 export function actor(headers: IncomingHttpHeaders): Actor {
     return {
         id:id(headers['x-desk-user'],'员工编号'),
-        role:select(headers['x-desk-role'],'角色',['agent','editor','auditor']),
+        role:select(headers['x-desk-role'],'角色',['agent','editor','auditor','desk']),
     };
 }
 
@@ -150,6 +150,20 @@ export function decision(value: unknown) {
 
 export function polarity(value: unknown) {
     return select(value,'态度',polarities);
+}
+
+export function excerptKey(value: unknown): string {
+    const key = text(value,'节选复核编号',180);
+    const marker = '#conditional';
+    decision(key.endsWith(marker) ? key.slice(0,key.length - marker.length) : key);
+    return key;
+}
+
+export function digest(value: unknown): string {
+    if (typeof value !== 'string' || !/^[0-9a-f]{64}$/u.test(value)) {
+        invalid('digest','回执摘要须是 64 位小写十六进制字符');
+    }
+    return value;
 }
 
 export function query(params: URLSearchParams,key: string,fallback: number,min: number,max: number) {
